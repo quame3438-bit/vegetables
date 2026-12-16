@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#193b30"><title>今天吃什么</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#193b30;background:#fcf9f1}*{box-sizing:border-box}body{margin:0}main{max-width:1000px;margin:auto;padding:32px 20px 64px}header{background:#193b30;color:#fff8e8;border-radius:28px;padding:clamp(24px,5vw,52px);position:relative}h1{font-size:clamp(36px,7vw,66px);margin:0;letter-spacing:-.04em}header p{color:#e1ebda;margin:10px 0 24px}form{display:flex;gap:8px;max-width:590px}input,button{font:inherit}input{min-width:0;flex:1;border:0;border-radius:12px;padding:13px;background:#fffdf7;color:#193b30}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;color:inherit;font-weight:700}form button{background:#ffc66e;color:#292417;white-space:nowrap}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}nav button{background:#eeeade;min-height:52px}nav button[aria-pressed=true]{background:#193b30;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}.dish{background:#fffdf7;border:1px solid #ddd9cb;text-align:left;display:flex;align-items:center;gap:12px;min-height:78px}.dish:hover{border-color:#35725a}.icon{font-size:27px;background:#f2eddd;border-radius:12px;padding:7px}.dish small{display:block;color:#526457;font-size:14px;margin-top:4px;font-weight:400}h2{margin:0 0 14px}dialog{border:0;border-radius:22px;color:#193b30;background:#fffdf7;width:min(550px,calc(100% - 24px));max-height:85dvh;padding:24px;box-shadow:0 15px 80px #0a211d55}dialog::backdrop{background:#11292199}.close{float:right;background:#eeeade}li{margin-bottom:.6em;line-height:1.55}.meta{color:#526457}a{color:#225e47}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ca7025;outline-offset:3px}
+
+.toolbar,.dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}.toolbar{margin-bottom:14px}.toolbar h2{margin:0}.toolbar button,.save{background:#193b30;color:white}.dialog-actions{justify-content:flex-end;margin-bottom:12px}.dialog-actions button,.import-button{background:#eeeade}.dish-row{display:flex;gap:6px;background:#fffdf7;border:1px solid #ddd9cb;border-radius:12px;padding:6px}.dish-row .dish{border:0;background:transparent;width:100%;min-width:0;overflow-wrap:anywhere;padding:8px}.dish-row:hover{border-color:#35725a}.ai-actions{display:grid;gap:4px;align-content:center}.editor{display:grid;gap:12px;max-width:none}.editor label{display:grid;gap:5px;font-weight:650}.editor input,.editor select,.editor textarea{font:inherit;border:1px solid #bbbfb1;border-radius:9px;padding:8px;width:100%;color:inherit;background:white}.editor textarea{resize:vertical}.editor details{padding:10px;background:#f4f0e5;border-radius:9px}.editor summary{cursor:pointer}.editor details textarea{margin:8px 0}.feedback{margin:0;color:#516354}.feedback:empty{display:none}
+
+.plan{margin:22px 0;background:#fffdf7;border:1px solid #ddd9cb;border-radius:20px;padding:16px}.plan h2{margin:8px 0}.week-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.week-tools button,.week-days button,.plan-meals button,.remove,.details-button{background:#eeeade}.week-days,.plan-meals{display:grid;gap:5px;margin:10px 0}.week-days{grid-template-columns:repeat(7,minmax(0,1fr))}.plan-meals{grid-template-columns:repeat(3,1fr)}.week-days button{padding:7px 0;font-size:14px}.week-days small{display:block}.plan button[aria-pressed=true]{background:#193b30;color:white}.plan-items{padding:0;list-style:none}.plan-items li{display:flex;align-items:center;justify-content:space-between;gap:8px}.plan-items button,.details-button{padding:6px 9px}.prep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}.prep h3{margin-bottom:2px}.prep ul{padding-left:22px}.prep li{overflow-wrap:anywhere}.ai-actions a{display:grid;place-items:center;background:#eeeade;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;min-height:36px;padding:6px 9px}.dish small{overflow-wrap:normal}.details-button{margin:3px 0 0;display:block;font-size:14px}.dish-main{flex:1;min-width:0}
+
+.prep{gap:12px}.prep-card{min-width:0;border:1px solid #ddd9cb;border-radius:14px;padding:14px}.prep-card h3{margin:0}.prep-card button{background:#eeeade;color:#000;padding:9px 12px}.prep-card button:disabled{opacity:.55;cursor:default}.prep-lines{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:10px 12px;background:#f4f0e5;border-radius:9px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}.prep-hint{margin:14px 0 0}.prep-copy-text{width:100%;font:inherit;margin-top:8px;resize:vertical}
+
+.prep-lines,.prep-copy-text{color:#000;background:#fff}.prep-summary{margin-top:10px;color:#000}.prep-summary .prep-lines{margin-top:8px}
+.reminders-link{display:inline-block;margin-top:10px;padding:9px 12px;background:#193b30;color:white;border-radius:10px;text-decoration:none}.reminders-link[hidden]{display:none}.prep-lines::selection,.prep-copy-text::selection{background:#12385d;color:#fff}</style>
+<main><header><h1>今天吃什么？</h1><p>输入菜名查做法，或者按三餐挑一道。</p><form role="search"><input type="search" aria-label="输入菜名" placeholder="试试 西红柿炒鸡蛋" maxlength="60"><button>查做法</button></form></header>
+<div style="display:flex;gap:10px;margin-top:16px">
+<button id="exportData" style="background:#193b30;color:white">导出数据</button>
+<button id="importData" style="background:#eeeade">导入数据</button>
+<input id="backupFile" type="file" accept=".json,application/json" hidden>
+</div><p id="backupStatus" class="feedback" role="status"></p>
+<section class="plan" aria-labelledby="plan-title">
+<h2 id="plan-title">一周菜单</h2>
+<div class="week-tools"><button id="prev-week" type="button">上周</button><button id="next-week" type="button">下周</button><button id="tomorrow" type="button">明日菜单</button><span id="week-range"></span></div>
+<div class="week-days" id="week-days" aria-label="选星期"></div>
+<div class="plan-meals" id="plan-meals" aria-label="选餐次"></div>
+<p id="pick-help" class="meta"></p>
+<ul id="plan-items" class="plan-items"></ul>
+<p id="plan-status" class="feedback" role="status"></p>
+</section>
+<nav aria-label="按餐次选菜"></nav><section aria-live="polite"><div class="toolbar"><h2 id="heading"></h2><button id="add" type="button">＋ 添加菜谱</button></div><p id="prompt-status" class="feedback" role="status"></p><details id="prompt-panel" hidden><summary>查看或复制 AI 提示词</summary><textarea id="prompt-text" rows="4" readonly aria-label="AI 提示词" style="width:100%;font:inherit"></textarea><a id="prompt-link" target="_blank" rel="noopener noreferrer"></a></details><div class="grid" id="dishes"></div></section>
+<section class="plan" aria-labelledby="prep-title"><h2 id="prep-title">备菜区</h2>
+<div class="prep">
+<section class="prep-card" aria-labelledby="daily-title"><div class="toolbar"><h3 id="daily-title">明日备菜</h3><button id="copy-daily" type="button" aria-label="复制明日备菜">复制全部</button></div><p class="meta" id="daily-range"></p><div class="prep-lines" id="daily-prep"></div><a class="reminders-link" id="daily-reminders" hidden>导入提醒事项</a><p id="daily-copy-status" class="feedback" role="status"></p><textarea class="prep-copy-text" id="daily-copy-text" rows="5" aria-label="明日备菜复制文本" readonly hidden></textarea></section>
+<section class="prep-card" aria-labelledby="weekly-title"><div class="toolbar"><h3 id="weekly-title">本周备菜</h3><button id="copy-weekly" type="button" aria-label="复制本周备菜">复制全部</button></div><p class="meta" id="weekly-range"></p><div class="prep-lines" id="weekly-prep"></div><a class="reminders-link" id="weekly-reminders" hidden>导入提醒事项</a><p id="weekly-copy-status" class="feedback" role="status"></p><textarea class="prep-copy-text" id="weekly-copy-text" rows="5" aria-label="本周备菜复制文本" readonly hidden></textarea></section>
+</div>
+<p class="meta prep-hint">长按清单文字，拖动选区后点系统「拷贝」。</p>
+<details class="prep-hint"><summary>首次设置「导入提醒事项」</summary><ol>
+<li>在 iPhone「提醒事项」里建一个「买菜清单」列表。</li>
+<li>在「快捷指令」新建「导入买菜清单」。添加「拆分文本」，输入选「快捷指令输入」，分隔符选「新行」。</li>
+<li>添加「重复每一项」，输入选「拆分文本」的结果。在重复块内添加「添加新提醒事项」，标题选「重复项目」，列表选「买菜清单」。</li>
+<li>回到网页，点明日或本周清单的「导入提醒事项」。每一行食材会由快捷指令添加成一条可勾选的提醒。</li>
+</ol></details>
+</section>
+<dialog id="recipe" aria-labelledby="recipe-title"><div class="dialog-actions"><button id="edit" type="button">编辑</button><button class="close" type="button">关闭</button></div><h2 id="recipe-title"></h2><p class="meta"></p><h3>食材</h3><ul></ul><h3>做法</h3><ol></ol></dialog>
+<dialog id="editor" aria-labelledby="editor-title"><div class="dialog-actions"><button id="cancel" type="button">取消</button></div><h2 id="editor-title"></h2>
+<form class="editor" id="recipe-form">
+<label>菜名<input name="dishName" required maxlength="60"></label>
+<label>餐次<select name="meal"></select></label>
+<details id="import-panel"><summary>粘贴 GPT / 豆包生成的菜谱</summary><textarea id="ai-result" aria-label="粘贴生成结果" rows="5" placeholder="复制 AI 的完整回复并粘贴到这里"></textarea><button class="import-button" type="button">填入菜谱</button></details>
+<label>时间（分钟）<input name="minutes" type="number" min="1" max="1440"></label>
+<label>食材（每行一项）<textarea name="ingredients" rows="4"></textarea></label>
+<label>做法（每行一步）<textarea name="steps" rows="5"></textarea></label>
+<p class="feedback" id="editor-status" role="status"></p><button class="save">保存菜谱</button>
+</form></dialog>
+</main>
+<script>
+const meals=['早餐','午餐','晚餐'];
+const icons=['🥣','🍚','🍲'];
+const recipes=[
+[0,'葱花鸡蛋饼','鸡蛋饼',15,'鸡蛋2个|面粉60克|水约100毫升|葱花、盐各少许','面粉加水搅成顺滑面糊，再加入鸡蛋、葱花和盐。|平底锅刷油，小火倒入一半面糊，转动锅摊薄。|两面煎至凝固微黄，剩余面糊同法煎熟。'],
+[0,'小米粥','黄小米粥',30,'小米80克|水800毫升','小米淘洗后倒入沸水。|再次煮开后转小火，留缝煮约25分钟。|中途搅几次，煮到米粒软烂、粥变稠即可。'],
+[0,'牛奶燕麦粥','燕麦粥',10,'燕麦片50克|牛奶300毫升|香蕉1根','燕麦片加牛奶小火煮，边煮边搅。|煮到燕麦软糯后关火。|香蕉切片铺在粥上。'],
+[0,'番茄鸡蛋面','西红柿鸡蛋面',20,'面条160克|番茄2个|鸡蛋2个|葱花、盐各少许','鸡蛋炒熟盛出，番茄切块炒到出汁。|加约600毫升水煮开，放入面条。|面条煮熟后放回鸡蛋，加盐和葱花。'],
+[0,'鸡蛋羹','蒸蛋|蒸鸡蛋|水蒸蛋|鸡蛋糕',15,'鸡蛋2个|温水约150毫升|盐、生抽各少许','鸡蛋打散，加温水和盐拌匀，撇去浮沫。|碗上盖个耐热小盘，水开后入锅，中小火蒸约10分钟至中心凝固。|出锅淋少许生抽。'],
+[0,'鸡蛋三明治','三明治',15,'吐司4片|鸡蛋2个|生菜4片|蛋黄酱少许','鸡蛋煮熟，去壳压碎，拌入蛋黄酱。|生菜洗净擦干，吐司可先烤脆。|在吐司上放生菜和蛋馅，盖上另一片后切开。'],
+[1,'番茄炒鸡蛋','西红柿炒鸡蛋|番茄炒蛋|西红柿炒蛋|鸡蛋炒西红柿',15,'番茄2个|鸡蛋3个|盐、葱花各少许','鸡蛋打散，入热锅炒至刚凝固后盛出。|番茄切块，下锅翻炒至软并出汁。|鸡蛋回锅，加盐翻匀，撒葱花。'],
+[1,'酸辣土豆丝','炒土豆丝',15,'土豆2个|干辣椒2个|醋1汤匙|蒜、盐各少许','土豆切细丝，过水洗去表面淀粉后沥干。|热油爆香蒜和干辣椒，下土豆丝大火翻炒。|炒熟后加盐、醋，快速拌匀出锅。'],
+[1,'土豆炖鸡块','土豆炖鸡',40,'鸡腿肉400克|土豆2个|姜3片|生抽2汤匙','鸡肉切块，和姜片一起炒至表面变色。|加生抽和热水，煮开后转中小火炖约20分钟。|加入土豆再炖约15分钟，至鸡肉熟透、土豆软糯。'],
+[1,'鱼香肉丝','鱼香肉',25,'猪里脊200克|胡萝卜半根|泡发木耳60克|豆瓣酱1汤匙|生抽、醋、糖、淀粉各适量','里脊切丝，加少许生抽和淀粉拌匀，配菜切丝。|肉丝滑炒后盛出，炒香豆瓣酱，再炒配菜。|肉丝回锅，加生抽、醋、糖、水和淀粉调成的汁，翻炒至肉熟汁浓。'],
+[1,'蛋炒饭','鸡蛋炒饭',15,'米饭2碗|鸡蛋2个|胡萝卜半根|葱、盐各少许','鸡蛋炒散盛出，胡萝卜切丁炒软。|放入米饭压散翻炒，加鸡蛋炒至整体热透。|加盐和葱花炒匀。'],
+[1,'红烧肉','红烧五花肉',65,'五花肉500克|冰糖15克|姜3片|生抽2汤匙|老抽1茶匙','五花肉切块冷水入锅，煮开撇沫后捞出。|肉块煸出少许油，加入冰糖、姜、生抽和老抽炒匀。|加热水没过肉，小火炖约50分钟至软嫩，再开盖收汁。'],
+[2,'清蒸鲈鱼','蒸鲈鱼',20,'鲈鱼1条（约500克）|葱姜适量|蒸鱼豉油2汤匙','处理好的鲈鱼擦干，盘底和鱼身放姜和葱。|水开后入锅大火蒸约8到12分钟，至最厚处熟透。|倒掉盘中多余汤汁，铺新葱丝，淋豉油和少量热油。'],
+[2,'蒜蓉西兰花','炒西兰花',15,'西兰花1颗|蒜4瓣|盐少许','西兰花掰小朵洗净，沸水焯约1分钟后沥干。|热油炒香蒜末，下西兰花翻炒。|炒至熟脆，加盐拌匀。'],
+[2,'紫菜蛋花汤','紫菜汤|蛋花汤',10,'紫菜5克|鸡蛋2个|清水600毫升|盐、葱花各少许','水煮开后加入紫菜，再次煮沸。|鸡蛋打散，沿锅边细细淋入。|蛋花凝固后加盐和葱花。'],
+[2,'香菇滑鸡','香菇鸡',30,'鸡腿肉300克|鲜香菇150克|姜少许|生抽1汤匙|淀粉1茶匙','鸡腿肉切小块，加姜、生抽和淀粉拌匀，腌10分钟。|香菇切片，与鸡肉拌匀后铺在浅盘中。|水开后蒸约15分钟，直到鸡肉熟透。'],
+[2,'虾仁豆腐','豆腐虾仁',20,'嫩豆腐300克|虾仁150克|姜、盐、淀粉各少许','豆腐切小块，虾仁去虾线后擦干。|炒香姜末，加入豆腐和小半碗水，轻晃锅煮约3分钟。|加入虾仁煮至熟透，加盐，用少量水淀粉勾芡。'],
+[2,'冬瓜排骨汤','排骨汤',60,'排骨400克|冬瓜400克|姜3片|盐少许','排骨冷水入锅煮开，撇沫后捞出冲净。|排骨加姜和约1.2升水，水开后小火炖约40分钟。|放冬瓜煮到半透明、排骨软嫩，加盐。']
+];
+recipes.push([0,'馒头','白馒头',75,'中筋面粉250克|温水约125毫升|酵母2.5克','面粉、酵母和温水揉成面团，盖好发至约两倍大。|揉面排气，分成小块整形，醒发约15分钟。|水开后蒸约15分钟，关火焖3分钟。']);
+const nav=document.querySelector('nav'), form=document.querySelector('form[role=search]'), input=form.querySelector('input'), dishes=document.querySelector('#dishes'), heading=document.querySelector('#heading'), dialog=document.querySelector('#recipe');
+const storageKey='family-menu-recipes-v1';
+let saved={};
+try { saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; } catch {}
+const defaults=recipes.map((recipe,index)=>['builtin-'+index,...recipe]);
+const catalog=()=>[...defaults.map(recipe=>saved[recipe[0]]||recipe),...Object.values(saved).filter(recipe=>recipe[0].startsWith('custom-'))];
+const normalize=value=>value.trim().replace(/\s+/g,'');
+let meal=0;
+const tabs=meals.map((name,index)=>{
+  const button=document.createElement('button');
+  button.textContent=icons[index]+' '+name;
+  button.onclick=()=>selectMeal(index);
+  nav.append(button);
+  return button;
+});
+function names(recipe){return [recipe[2],...recipe[3].split('|').filter(Boolean)];}
+let activeRecipe;
+function show(recipe){
+  activeRecipe=recipe;
+  document.querySelector('#recipe-title').textContent=recipe[2];
+  dialog.querySelector('.meta').textContent=recipe[4]?'约 '+recipe[4]+' 分钟':'用时待补充';
+  [['ul',recipe[5]],['ol',recipe[6]]].forEach(([selector,value])=>{
+    const items=(value||'待补充').split('|').map(line=>{const item=document.createElement('li');item.textContent=line;return item;});
+    dialog.querySelector(selector).replaceChildren(...items);
+  });
+  dialog.showModal();
+}
+function render(){
+  const query=normalize(input.value);
+  tabs.forEach((tab,index)=>tab.setAttribute('aria-pressed',String(!query&&meal===index)));
+  heading.textContent=query?'搜索结果':meals[meal]+'菜单';
+  dishes.replaceChildren();
+  const matches=catalog().filter(recipe=>query?names(recipe).some(name=>normalize(name).includes(query)):recipe[1]===meal);
+  matches.forEach(recipe=>{
+    const button=document.createElement('button'), icon=document.createElement('span'), label=document.createElement('span'), time=document.createElement('small');
+    button.className='dish';icon.className='icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[recipe[1]];
+    label.textContent=recipe[2];time.textContent=recipe[4]?'约 '+recipe[4]+' 分钟':'用时待补充';label.append(time);
+    button.append(icon,label);button.onclick=()=>addToPlan(recipe);
+    button.setAttribute('aria-label','加入菜单：'+recipe[2]);
+    const main=document.createElement('div'),details=document.createElement('button');
+    main.className='dish-main';details.className='details-button';
+    details.textContent='做法 / 编辑';details.onclick=()=>show(recipe);
+    main.append(button,details);
+    const row=document.createElement('article'),actions=document.createElement('div');
+    row.className='dish-row';actions.className='ai-actions';
+    ['GPT','豆包'].forEach(service=>{
+      const ai=document.createElement('a'), prompt=recipePrompt(recipe);
+      ai.textContent=service;
+      ai.setAttribute('aria-label','复制'+recipe[2]+'的提示词并打开'+service);
+      ai.title='复制并打开'+service;
+      ai.href=service==='GPT'?'https://chatgpt.com/':'https://www.doubao.com/chat/';
+      ai.target='_blank';ai.rel='noopener noreferrer';
+      ai.onclick=event=>{event.preventDefault();copyAndOpen(service,prompt,ai.href);};
+      actions.append(ai);
+    });
+    row.append(main,actions);dishes.append(row);
+  });
+  if(!matches.length){
+    const box=document.createElement('div'), message=document.createElement('p'), link=document.createElement('a');
+    message.textContent='内置菜谱里暂时没有这道菜。';
+    link.href='https://www.baidu.com/s?wd='+encodeURIComponent(query+' 家常做法');
+    link.target='_blank';link.rel='noopener noreferrer';link.textContent='在网上查做法';
+    box.append(message,link);dishes.append(box);
+  }
+  return matches;
+}
+input.addEventListener('input',render);
+form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const matches=render(),query=normalize(input.value);
+  if(!query){input.focus();return;}
+  const exact=matches.find(recipe=>names(recipe).some(name=>normalize(name)===query));
+  if(exact||matches.length===1)show(exact||matches[0]);
+});
+dialog.querySelector('.close').onclick=()=>dialog.close();
+const editor=document.querySelector('#editor'), recipeForm=document.querySelector('#recipe-form');
+const fields=recipeForm.elements, editorStatus=document.querySelector('#editor-status');
+const importPanel=document.querySelector('#import-panel'), aiResult=document.querySelector('#ai-result');
+let editing;
+meals.forEach((name,index)=>fields.meal.add(new Option(name,index)));
+
+function openEditor(recipe, importing=false){
+  editing=recipe;
+  document.querySelector('#editor-title').textContent=recipe?'编辑菜谱':'添加菜谱';
+  fields.dishName.value=recipe?.[2]||'';
+  fields.meal.value=recipe?.[1]??meal;
+  fields.minutes.value=recipe?.[4]||'';
+  fields.ingredients.value=(recipe?.[5]||'').split('|').join('\n');
+  fields.steps.value=(recipe?.[6]||'').split('|').join('\n');
+  aiResult.value='';
+  editorStatus.textContent='';
+  importPanel.open=importing;
+  editor.showModal();
+  (importing?aiResult:fields.dishName).focus();
+}
+
+document.querySelector('#add').onclick=()=>openEditor();
+document.querySelector('#edit').onclick=()=>{dialog.close();openEditor(activeRecipe);};
+document.querySelector('#cancel').onclick=()=>editor.close();
+function recipePrompt(recipe){
+  return '请为「'+recipe[2]+'」生成约2人份的家常菜谱。只输出合法JSON对象。格式：{"minutes":20,"ingredients":["食材和用量"],"steps":["第一步做法","第二步做法"]}。minutes 填总用时（分钟），steps 写清火候和时间。';
+}
+async function copyAndOpen(service,prompt,url){
+  const panel=document.querySelector('#prompt-panel'), area=document.querySelector('#prompt-text');
+  const status=document.querySelector('#prompt-status'), link=document.querySelector('#prompt-link');
+  area.value=prompt;
+  link.href=url;
+  link.textContent='打开'+service;
+  panel.hidden=false;
+
+  // Reserve a tab in the click handler. Navigate it only after copying succeeds.
+  let pendingCopy;
+  try{pendingCopy=navigator.clipboard?.writeText(prompt);}catch{}
+  const tab=window.open('about:blank','_blank');
+  if(tab)tab.opener=null;
+  try{
+    if(!pendingCopy)throw new Error('Clipboard unavailable');
+    await pendingCopy;
+  }catch{
+    tab?.close();
+    panel.open=true;
+    area.focus();
+    area.select();
+    status.textContent='请先拷贝已选中的提示词，再点下方链接。';
+    return;
+  }
+  status.textContent='提示词已复制，打开'+service+'后粘贴发送。';
+  if(tab&&!tab.closed)tab.location.replace(url);
+  else window.location.assign(url);
+}
+
+function validLines(value){
+  return Array.isArray(value)&&value.length>0&&value.every(line=>typeof line==='string'&&line.trim());
+}
+function parseResult(text){
+  const clean=text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  const result=JSON.parse(clean);
+  if(!result||!Number.isInteger(result.minutes)||result.minutes<1||result.minutes>1440||!validLines(result.ingredients)||!validLines(result.steps))throw new Error('Invalid recipe');
+  return result;
+}
+document.querySelector('.import-button').onclick=()=>{
+  try{
+    const result=parseResult(aiResult.value);
+    fields.minutes.value=result.minutes;
+    fields.ingredients.value=result.ingredients.join('\n');
+    fields.steps.value=result.steps.join('\n');
+    editorStatus.textContent='已填入食材和做法，确认后点保存菜谱。';
+  }catch{
+    editorStatus.textContent='无法识别这段回复。请粘贴完整的 JSON，或把食材和做法分别粘贴到下面。';
+  }
+};
+
+const pack=value=>value.split(/\r?\n/).map(line=>line.trim().replaceAll('|','｜')).filter(Boolean).join('|');
+recipeForm.onsubmit=event=>{
+  event.preventDefault();
+  const name=fields.dishName.value.trim();
+  if(!name){editorStatus.textContent='请输入菜名。';fields.dishName.focus();return;}
+  const id=editing?.[0]||'custom-'+crypto.randomUUID();
+  const aliases=[...new Set([...(editing?.[3]||'').split('|'),editing?.[2]].filter(alias=>alias&&alias!==name))].join('|');
+  const record=[id,Number(fields.meal.value),name,aliases,Number(fields.minutes.value),pack(fields.ingredients.value),pack(fields.steps.value)];
+  try{
+    const next={...JSON.parse(localStorage.getItem(storageKey)||'{}'),[id]:record};
+    localStorage.setItem(storageKey,JSON.stringify(next));
+    saved=next;
+  }catch{
+    editorStatus.textContent='浏览器无法保存菜谱，请检查存储权限后重试。';
+    return;
+  }
+  editor.close();
+  meal=record[1];
+  input.value='';
+  render();
+  renderPlan();
+  show(record);
+};
+const planKey='family-menu-week-plan-v1';
+const readPlan=()=>{
+  try{return JSON.parse(localStorage.getItem(planKey)||'{}')||{};}catch{return {};}
+};
+let plan=readPlan();
+function dateKey(date){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
+function shift(date,days){
+  const result=new Date(date);
+  result.setDate(result.getDate()+days);
+  return result;
+}
+const tomorrow=()=>shift(new Date(),1);
+const monday=date=>shift(date,-((date.getDay()+6)%7));
+const short=date=>(date.getMonth()+1)+'月'+date.getDate()+'日';
+let selectedDate=tomorrow();
+const planStatus=document.querySelector('#plan-status');
+const slot=(date,index)=>dateKey(date)+'/'+index;
+
+function selectMeal(index){
+  meal=index;
+  input.value='';
+  planStatus.textContent='';
+  render();
+  renderPlan();
+}
+function chooseDate(date){
+  selectedDate=date;
+  planStatus.textContent='';
+  renderPlan();
+}
+function saveSlot(key,ids){
+  try{
+    const next={...readPlan(),[key]:ids};
+    if(!ids.length)delete next[key];
+    localStorage.setItem(planKey,JSON.stringify(next));
+    plan=next;
+    return true;
+  }catch{
+    planStatus.textContent='保存失败，请检查浏览器的存储权限。';
+    return false;
+  }
+}
+function addToPlan(recipe){
+  const index=meal,key=slot(selectedDate,index);
+  const ids=readPlan()[key]||[];
+  if(ids.includes(recipe[0])){
+    planStatus.textContent=recipe[2]+'已经在'+short(selectedDate)+meals[index]+'里。';
+  }else if(saveSlot(key,[...ids,recipe[0]])){
+    planStatus.textContent='已加入'+short(selectedDate)+meals[index]+'：'+recipe[2];
+  }
+  renderPlan();
+}
+function plannedDates(date){
+  return Array.from({length:7},(_,index)=>shift(monday(date),index));
+}
+function buttonWithLabel(label,handler){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=label;button.onclick=handler;
+  return button;
+}
+function shoppingRows(days,byId){
+  const ingredients=new Map();
+  days.forEach(day=>meals.forEach((_,index)=>{
+    (plan[slot(day,index)]||[]).forEach(id=>{
+      const recipe=byId.get(id);
+      if(!recipe)return;
+      recipe[5].split('|').filter(Boolean).forEach(line=>{
+        const match=line.match(/^(.+?)[：: ]*(约?[0-9０-９半].*|各(?:适量|少许)|适量|少许)$/);
+        const name=(match?.[1]||line).trim().replace(/[：:]+$/,'');
+        const amount=match?.[2]?.trim()||'';
+        const names=amount.startsWith('各')?name.split('、'): [name];
+        names.map(item=>item.trim()).filter(Boolean).forEach(item=>{
+          if(!ingredients.has(item))ingredients.set(item,[]);
+          if(amount)ingredients.get(item).push(amount.replace(/^各/,''));
+        });
+      });
+    });
+  }));
+  return Array.from(ingredients,([name,amounts])=>{
+    if(!amounts.length)return name;
+    const numeric=amounts.map(amount=>amount.match(/^(约)?(\d+(?:\.\d+)?)\s*(\D+)$/));
+    if(numeric.every(match=>match&&match[3]===numeric[0][3])){
+      const total=numeric.reduce((sum,match)=>sum+Number(match[2]),0);
+      return name+' '+(numeric.some(match=>match[1])?'约':'')+Number(total.toFixed(8))+' '+numeric[0][3];
+    }
+    return name+' '+amounts.join(' + ');
+  });
+}
+function renderPrep(scope,range,days,byId){
+  const target=document.querySelector('#'+scope+'-prep');
+  const button=document.querySelector('#copy-'+scope);
+  const status=document.querySelector('#'+scope+'-copy-status');
+  const area=document.querySelector('#'+scope+'-copy-text');
+  const rows=shoppingRows(days,byId);
+  const reminders=document.querySelector('#'+scope+'-reminders');
+  reminders.hidden=!rows.length;
+  reminders.href='shortcuts://run-shortcut?name='+encodeURIComponent('导入买菜清单')+'&input=text&text='+encodeURIComponent(rows.join('\n'));
+  document.querySelector('#'+scope+'-range').textContent=range;
+  button.disabled=!rows.length;
+  const plain=rows.map(line=>'• '+line).join('\n');
+  const display=plain||'选菜后自动生成备菜清单。';
+  if(target.textContent!==display)target.textContent=display;
+  button.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(plain);
+      area.hidden=true;
+      status.textContent='已复制整份清单。';
+    }catch{
+      area.value=plain;
+      area.hidden=false;
+      area.focus();
+      area.select();
+      status.textContent='请长按或使用键盘复制已选中的清单。';
+    }
+  };
+}
+
+function renderPlan(){
+  const days=plannedDates(selectedDate), byId=new Map(catalog().map(recipe=>[recipe[0],recipe]));
+  const index=meal;
+  document.querySelector('#week-range').textContent=short(days[0])+' – '+short(days[6]);
+  document.querySelector('#week-days').replaceChildren(...days.map((day,i)=>{
+    const button=buttonWithLabel('周'+'一二三四五六日'[i],()=>chooseDate(day));
+    const label=document.createElement('small');label.textContent=(day.getMonth()+1)+'/'+day.getDate();button.append(label);
+    button.setAttribute('aria-pressed',String(dateKey(day)===dateKey(selectedDate)));
+    return button;
+  }));
+  document.querySelector('#plan-meals').replaceChildren(...meals.map((name,i)=>{
+    const count=(plan[slot(selectedDate,i)]||[]).length;
+    const button=buttonWithLabel(name+(count?' '+count:''),()=>selectMeal(i));
+    button.setAttribute('aria-pressed',String(i===index));return button;
+  }));
+  const key=slot(selectedDate,index);
+  document.querySelector('#pick-help').textContent=short(selectedDate)+' · '+meals[index]+'。点下方菜名加入菜单。';
+  const items=(plan[key]||[]).flatMap(id=>{
+    const recipe=byId.get(id);
+    if(!recipe)return [];
+    const item=document.createElement('li');
+    const details=buttonWithLabel(recipe[2],()=>show(recipe));
+    const remove=buttonWithLabel('移除',()=>{
+      if(saveSlot(key,(readPlan()[key]||[]).filter(entry=>entry!==id))){
+        planStatus.textContent='已移除'+recipe[2];
+        renderPlan();
+      }
+    });
+    remove.className='remove';
+    remove.setAttribute('aria-label','移除'+recipe[2]);item.append(details,remove);
+    return [item];
+  });
+  document.querySelector('#plan-items').replaceChildren(...items);
+  const nextDay=tomorrow(), thisWeek=plannedDates(new Date());
+  renderPrep('daily',short(nextDay),[nextDay],byId);
+  renderPrep('weekly',short(thisWeek[0])+' – '+short(thisWeek[6]),thisWeek,byId);
+}
+document.querySelector('#prev-week').onclick=()=>chooseDate(shift(selectedDate,-7));
+document.querySelector('#next-week').onclick=()=>chooseDate(shift(selectedDate,7));
+document.querySelector('#tomorrow').onclick=()=>chooseDate(tomorrow());
+window.addEventListener('storage',event=>{
+  if(event.key===planKey){plan=readPlan();renderPlan();}
+});
+render();
+renderPlan();
+
+const backupStatus=document.querySelector('#backupStatus');
+const backupFile=document.querySelector('#backupFile');
+function validateBackup(data){
+  const dictionary=value=>value && typeof value==='object' && !Array.isArray(value);
+  if(data?.format!=='family-menu-v1'||!dictionary(data.recipes)||!dictionary(data.plan))throw Error();
+  const known=new Set(defaults.map(row=>row[0]));
+  for(const [id,row] of Object.entries(data.recipes)){
+    if(!known.has(id)&&!/^custom-[a-zA-Z0-9-]+$/.test(id))throw Error();
+    if(!Array.isArray(row)||row.length!==7||row[0]!==id||![0,1,2].includes(row[1])||
+       ![2,3,5,6].every(i=>typeof row[i]==='string')||!row[2].trim()||
+       !Number.isInteger(row[4])||row[4]<0||row[4]>1440)throw Error();
+    known.add(id);
+  }
+  for(const [key,ids] of Object.entries(data.plan)){
+    const day=key.slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}\/[012]$/.test(key)||new Date(day).toISOString().slice(0,10)!==day||
+       !Array.isArray(ids)||ids.some(id=>!known.has(id))||new Set(ids).size!==ids.length)throw Error();
+  }
+}
+document.querySelector('#exportData').onclick=()=>{
+  try{
+    const data={format:'family-menu-v1',recipes:JSON.parse(localStorage.getItem(storageKey)||'{}'),
+      plan:JSON.parse(localStorage.getItem(planKey)||'{}')};
+    validateBackup(data);
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    link.download='今天吃什么-'+dateKey(new Date())+'.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    backupStatus.textContent='已发起下载，备份包含自定义菜谱、菜谱修改和所有日期的菜单。';
+  }catch{backupStatus.textContent='导出失败，请检查浏览器存储权限和数据。';}
+};
+document.querySelector('#importData').onclick=()=>backupFile.click();
+backupFile.onchange=async()=>{
+  const file=backupFile.files[0];
+  if(!file)return;
+  backupFile.value='';
+  let data;
+  try{
+    data=JSON.parse(await file.text());
+    validateBackup(data);
+  }catch{backupStatus.textContent='无法读取，请选择本网页导出的有效 JSON 备份。';return;}
+  const count=Object.keys(data.recipes).length;
+  const mealsCount=Object.keys(data.plan).length;
+  if(!confirm('备份含 '+count+' 条新增或修改的菜谱、'+mealsCount+' 个餐次。恢复会覆盖本机的菜谱修改和所有日期的菜单。确定恢复？'))return;
+  try{
+    const previous=localStorage.getItem(storageKey);
+    localStorage.setItem(storageKey,JSON.stringify(data.recipes));
+    try{
+      localStorage.setItem(planKey,JSON.stringify(data.plan));
+    }catch(error){
+      if(previous===null)localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey,previous);
+      throw error;
+    }
+  }catch{backupStatus.textContent='恢复失败，请检查本机存储空间及权限。';return;}
+  saved=data.recipes;
+  plan=data.plan;
+  input.value='';
+  planStatus.textContent='';
+  render();
+  renderPlan();
+  backupStatus.textContent='恢复完成，已导入 '+count+' 条菜谱记录和 '+mealsCount+' 个餐次。';
+};
+</script></html>
