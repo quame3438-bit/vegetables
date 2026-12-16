@@ -10,8 +10,25 @@
 .prep{gap:12px}.prep-card{min-width:0;border:1px solid #ddd9cb;border-radius:14px;padding:14px}.prep-card h3{margin:0}.prep-card button{background:#eeeade;color:#000;padding:9px 12px}.prep-card button:disabled{opacity:.55;cursor:default}.prep-lines{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:10px 12px;background:#f4f0e5;border-radius:9px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}.prep-hint{margin:14px 0 0}.prep-copy-text{width:100%;font:inherit;margin-top:8px;resize:vertical}
 
 .prep-lines,.prep-copy-text{color:#000;background:#fff}.prep-summary{margin-top:10px;color:#000}.prep-summary .prep-lines{margin-top:8px}
-.reminders-link{display:inline-block;margin-top:10px;padding:9px 12px;background:#193b30;color:white;border-radius:10px;text-decoration:none}.reminders-link[hidden]{display:none}.prep-lines::selection,.prep-copy-text::selection{background:#12385d;color:#fff}</style>
+.reminders-link{display:inline-block;margin-top:10px;padding:9px 12px;background:#193b30;color:white;border-radius:10px;text-decoration:none}.reminders-link[hidden]{display:none}.prep-lines::selection,.prep-copy-text::selection{background:#12385d;color:#fff}#quick-name,#quick select,#quick-result{font:inherit;padding:11px;border:1px solid #cecfc5;border-radius:10px;background:white;color:#193b30}
+.quick-line{display:flex;gap:8px;margin-bottom:10px}.quick-line button{background:#193b30;color:white;flex:1;padding:11px 4px}
+#quick-name{flex:1;min-width:0;resize:vertical}#quick-meal{align-self:start}#quick-result{width:100%}#quick a{display:block;padding:10px 0}
+.quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.quick-actions button{min-height:44px;padding:10px 0;white-space:nowrap}
+#dish-picker button{margin:4px;overflow-wrap:anywhere}
+</style>
 <main><header><h1>今天吃什么？</h1><p>输入菜名查做法，或者按三餐挑一道。</p><form role="search"><input type="search" aria-label="输入菜名" placeholder="试试 西红柿炒鸡蛋" maxlength="60"><button>查做法</button></form></header>
+<section class="plan" id="quick">
+<h2>AI 找菜谱</h2>
+<div class="quick-line"><textarea id="quick-name" rows="3" aria-label="一个或多个菜名" placeholder="锅包肉、地三鲜、酸辣土豆丝&#10;用顿号、逗号或换行分隔"></textarea><select id="quick-meal" aria-label="保存到餐次"><option value="0">早餐</option><option value="1">午餐</option><option value="2">晚餐</option></select></div>
+<div class="quick-line quick-actions">
+<button type="button" id="quick-gpt">GPT</button>
+<button type="button" id="quick-doubao">豆包</button>
+<button type="button" id="quick-paste">粘贴</button>
+<button type="button" id="quick-edit">编辑</button>
+</div>
+<textarea id="quick-result" rows="3" aria-label="粘贴菜谱" placeholder="粘贴完整回复，所有菜谱一起导入所选餐次"></textarea>
+<p id="prompt-status" class="feedback" role="status"></p><details id="prompt-panel" hidden><summary>查看或复制 AI 提示词</summary><textarea id="prompt-text" rows="4" readonly aria-label="AI 提示词" style="width:100%;font:inherit"></textarea><a id="prompt-link"  rel="noopener noreferrer"></a></details></section>
 <div style="display:flex;gap:10px;margin-top:16px">
 <button id="exportData" style="background:#193b30;color:white">导出数据</button>
 <button id="importData" style="background:#eeeade">导入数据</button>
@@ -26,7 +43,7 @@
 <ul id="plan-items" class="plan-items"></ul>
 <p id="plan-status" class="feedback" role="status"></p>
 </section>
-<nav aria-label="按餐次选菜"></nav><section aria-live="polite"><div class="toolbar"><h2 id="heading"></h2><button id="add" type="button">＋ 添加菜谱</button></div><p id="prompt-status" class="feedback" role="status"></p><details id="prompt-panel" hidden><summary>查看或复制 AI 提示词</summary><textarea id="prompt-text" rows="4" readonly aria-label="AI 提示词" style="width:100%;font:inherit"></textarea><a id="prompt-link" target="_blank" rel="noopener noreferrer"></a></details><div class="grid" id="dishes"></div></section>
+<nav aria-label="按餐次选菜"></nav><section aria-live="polite"><div class="toolbar"><h2 id="heading"></h2><button id="add" type="button">＋ 添加菜谱</button></div><div class="grid" id="dishes"></div></section>
 <section class="plan" aria-labelledby="prep-title"><h2 id="prep-title">备菜区</h2>
 <div class="prep">
 <section class="prep-card" aria-labelledby="daily-title"><div class="toolbar"><h3 id="daily-title">明日备菜</h3><button id="copy-daily" type="button" aria-label="复制明日备菜">复制全部</button></div><p class="meta" id="daily-range"></p><div class="prep-lines" id="daily-prep"></div><a class="reminders-link" id="daily-reminders" hidden>导入提醒事项</a><p id="daily-copy-status" class="feedback" role="status"></p><textarea class="prep-copy-text" id="daily-copy-text" rows="5" aria-label="明日备菜复制文本" readonly hidden></textarea></section>
@@ -51,7 +68,7 @@
 <label>做法（每行一步）<textarea name="steps" rows="5"></textarea></label>
 <p class="feedback" id="editor-status" role="status"></p><button class="save">保存菜谱</button>
 </form></dialog>
-</main>
+<dialog id="dish-picker" aria-label="选择要编辑的菜谱"><button type="button" class="close">关闭</button><h2>选择要编辑的菜谱</h2><div></div></dialog></main>
 <script>
 const meals=['早餐','午餐','晚餐'];
 const icons=['🥣','🍚','🍲'];
@@ -126,9 +143,9 @@ function render(){
       ai.textContent=service;
       ai.setAttribute('aria-label','复制'+recipe[2]+'的提示词并打开'+service);
       ai.title='复制并打开'+service;
-      ai.href=service==='GPT'?'https://chatgpt.com/':'https://www.doubao.com/chat/';
+      ai.href=aiUrl(service,prompt);
       ai.target='_blank';ai.rel='noopener noreferrer';
-      ai.onclick=event=>{event.preventDefault();copyAndOpen(service,prompt,ai.href);};
+      ai.onclick=event=>{event.preventDefault();startSearch(service,recipe[2],recipe[1]);};
       actions.append(ai);
     });
     row.append(main,actions);dishes.append(row);
@@ -178,34 +195,171 @@ document.querySelector('#cancel').onclick=()=>editor.close();
 function recipePrompt(recipe){
   return '请为「'+recipe[2]+'」生成约2人份的家常菜谱。只输出合法JSON对象。格式：{"minutes":20,"ingredients":["食材和用量"],"steps":["第一步做法","第二步做法"]}。minutes 填总用时（分钟），steps 写清火候和时间。';
 }
-async function copyAndOpen(service,prompt,url){
+const quickName=document.querySelector('#quick-name');
+const quickMeal=document.querySelector('#quick-meal');
+const quickResult=document.querySelector('#quick-result');
+const quickStatus=document.querySelector('#prompt-status');
+const draftKey='family-menu-ai-draft';
+function aiUrl(service,prompt){
+  return service==='GPT'?'chatgpt://?q='+encodeURIComponent(prompt):'https://www.doubao.com/chat/';
+}
+function dishNames(text){
+  const unique=new Map();
+  for(const part of text.split(/[、,，;；\r\n]+/)){
+    const name=part.trim().replace(/^\d+[.．)]\s*/,'').trim();
+    if(name)unique.set(normalize(name),name);
+  }
+  return [...unique.values()];
+}
+function batchPrompt(names){
+  const example={name:names[0],minutes:20,ingredients:['食材及用量'],steps:['第一步','第二步']};
+  return '请逐道写出以下'+names.length+'道菜的两人份家常做法：'+JSON.stringify(names)+'。只返回一个合法 JSON 数组，每道菜一个对象，按原顺序逐字保留菜名，不漏项。对象格式为'+JSON.stringify(example)+'。minutes 为总用时正整数分钟。ingredients 每项写一种食材和用量。steps 写清火候、时间和操作。';
+}
+function startSearch(service,name=quickName.value.trim(),index=Number(quickMeal.value)){
+  const names=dishNames(name);
+  if(names.some(item=>item.length>60)){quickStatus.textContent='每个菜名最多 60 字，请用顿号、逗号或换行分隔。';return;}
+  if(!names.length){quickName.focus();quickStatus.textContent='请先填写菜名。';return;}
+  quickName.value=name;
+  quickMeal.value=index;
+  quickResult.value='';
+  try{sessionStorage.setItem(draftKey,JSON.stringify({name,index}));}catch{}
+  const prompt=names.length===1?recipePrompt([null,null,names[0]]):batchPrompt(names);
   const panel=document.querySelector('#prompt-panel'), area=document.querySelector('#prompt-text');
-  const status=document.querySelector('#prompt-status'), link=document.querySelector('#prompt-link');
-  area.value=prompt;
-  link.href=url;
-  link.textContent='打开'+service;
+  const link=document.querySelector('#prompt-link');
   panel.hidden=false;
-
-  // Reserve a tab in the click handler. Navigate it only after copying succeeds.
-  let pendingCopy;
-  try{pendingCopy=navigator.clipboard?.writeText(prompt);}catch{}
-  const tab=window.open('about:blank','_blank');
-  if(tab)tab.opener=null;
+  panel.open=false;
+  area.value=prompt;
+  link.href=aiUrl(service,prompt);
+  link.textContent='重新打开'+service;
+  document.querySelector('#quick').scrollIntoView({block:'center'});
+  area.readOnly=true;
+  area.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+  panel.open=true;
+  let copied=false;
   try{
-    if(!pendingCopy)throw new Error('Clipboard unavailable');
-    await pendingCopy;
-  }catch{
-    tab?.close();
-    panel.open=true;
-    area.focus();
+    area.focus({preventScroll:true});
     area.select();
-    status.textContent='请先拷贝已选中的提示词，再点下方链接。';
+    area.setSelectionRange(0,prompt.length);
+    copied=document.execCommand('copy');
+  }catch{}
+  area.blur();
+  area.style.cssText='width:100%;font:inherit';
+  panel.open=!copied;
+  quickStatus.textContent=copied?'提示词已复制。对话框为空时请粘贴发送，回来后在上方粘贴回复。':'如未带入提示词，请在下方手动拷贝。';
+  if(!copied&&navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(prompt).then(()=>{
+      quickStatus.textContent='提示词已复制，粘贴发送后把回复贴到上方。';
+    }).catch(()=>{panel.open=true;});
+  }
+  if(service==='GPT')window.location.href=link.href;
+  else if(!window.open(link.href,'_blank'))window.location.href=link.href;
+}
+try{
+  const draft=JSON.parse(sessionStorage.getItem(draftKey));
+  if(draft){quickName.value=draft.name;quickMeal.value=draft.index;}
+}catch{}
+document.querySelector('#quick-gpt').onclick=()=>startSearch('GPT');
+document.querySelector('#quick-doubao').onclick=()=>startSearch('豆包');
+const pasteButton=document.querySelector('#quick-paste');
+pasteButton.onclick=async()=>{
+  if(!quickName.value.trim()){
+    quickStatus.textContent='请先输入菜名。';
+    quickName.focus();
     return;
   }
-  status.textContent='提示词已复制，打开'+service+'后粘贴发送。';
-  if(tab&&!tab.closed)tab.location.replace(url);
-  else window.location.assign(url);
+  pasteButton.disabled=true;
+  try{
+    const text=await navigator.clipboard.readText();
+    if(!text.trim())throw Error();
+    quickResult.value=text;
+    importQuick();
+  }catch{
+    quickResult.focus();
+    quickResult.select();
+    quickStatus.textContent='请在回复框中长按并选择「粘贴」，网页会自动导入。';
+  }finally{
+    pasteButton.disabled=false;
+  }
+};
+const picker=document.querySelector('#dish-picker');
+picker.querySelector('button').onclick=()=>picker.close();
+document.querySelector('#quick-edit').onclick=()=>{
+  const names=dishNames(quickName.value);
+  const index=Number(quickMeal.value);
+  const options=catalog().filter(row=>row[1]===index);
+  function editName(name){
+    const recipe=options.find(row=>normalize(row[2])===normalize(name));
+    openEditor(recipe);
+    if(!recipe){
+      fields.dishName.value=name;
+      fields.meal.value=index;
+    }
+  }
+  if(names.length===1){editName(names[0]);return;}
+  const choices=names.length?names:options.map(row=>row[2]);
+  if(!choices.length){editName('');return;}
+  picker.querySelector('div').replaceChildren(...choices.map(name=>buttonWithLabel(name,()=>{
+    picker.close();
+    editName(name);
+  })));
+  picker.showModal();
+};
+function readBatch(raw,names){
+  const text=raw.trim();
+  const arrayStart=text.indexOf('[');
+  const objectStart=text.indexOf('{');
+  const isArray=arrayStart>=0&&(objectStart<0||arrayStart<objectStart);
+  const entries=isArray?JSON.parse(text.slice(arrayStart,text.lastIndexOf(']')+1)):
+    [JSON.parse(text.slice(objectStart,text.lastIndexOf('}')+1))];
+  if(!Array.isArray(entries)||entries.length!==names.length)throw Error();
+  const requested=new Map(names.map(name=>[normalize(name),name]));
+  return entries.map(entry=>{
+    const key=normalize(entry.name??(names.length===1?names[0]:''));
+    if(!requested.has(key))throw Error();
+    const name=requested.get(key);
+    requested.delete(key);
+    const result=parseResult(JSON.stringify(entry));
+    return {name,minutes:result.minutes,ingredients:pack(result.ingredients.join('\n')),steps:pack(result.steps.join('\n'))};
+  });
 }
+function importQuick(){
+  const names=dishNames(quickName.value), index=Number(quickMeal.value);
+  if(!quickResult.value.trim())return;
+  if(!names.length||names.some(name=>name.length>60)){
+    quickStatus.textContent='请检查菜名，每道菜最多 60 字，再粘贴回复。';return;
+  }
+  let batch;
+  try{batch=readBatch(quickResult.value,names);}
+  catch{
+    quickStatus.textContent='未导入。请检查回复是否完整，包含全部 '+names.length+' 道菜，且菜名与输入一致。';
+    return;
+  }
+  try{
+    const next=JSON.parse(localStorage.getItem(storageKey)||'{}');
+    const current=[...defaults.map(row=>next[row[0]]||row),...Object.values(next).filter(row=>row[0].startsWith('custom-'))];
+    const updates=[];
+    for(const dish of batch){
+      const existing=current.find(row=>row[1]===index&&normalize(row[2])===normalize(dish.name));
+      if(existing){
+        if(existing[4]===dish.minutes&&existing[5]===dish.ingredients&&existing[6]===dish.steps)continue;
+        updates.push(dish.name);
+      }
+      const id=existing?.[0]||'custom-'+crypto.randomUUID();
+      next[id]=[id,index,dish.name,existing?.[3]||'',dish.minutes,dish.ingredients,dish.steps];
+    }
+    if(updates.length&&!confirm('以下菜谱已有记录：'+updates.join('、')+'。确认更新并导入整批？取消将保留原菜单。')){
+      quickStatus.textContent='已取消整批导入。';return;
+    }
+    localStorage.setItem(storageKey,JSON.stringify(next));
+    saved=next;
+  }catch{quickStatus.textContent='保存失败，请检查浏览器存储权限。';return;}
+  quickResult.value='';
+  try{sessionStorage.removeItem(draftKey);}catch{}
+  selectMeal(index);
+  quickStatus.textContent=meals[index]+'菜单已保存 '+names.length+' 道菜：'+names.join('、');
+}
+quickResult.addEventListener('input',importQuick);
+quickResult.addEventListener('focus',()=>quickResult.select());
 
 function validLines(value){
   return Array.isArray(value)&&value.length>0&&value.every(line=>typeof line==='string'&&line.trim());
@@ -272,6 +426,7 @@ const planStatus=document.querySelector('#plan-status');
 const slot=(date,index)=>dateKey(date)+'/'+index;
 
 function selectMeal(index){
+  quickMeal.value=index;
   meal=index;
   input.value='';
   planStatus.textContent='';
