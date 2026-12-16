@@ -12,22 +12,22 @@
 .prep-lines,.prep-copy-text{color:#000;background:#fff}.prep-summary{margin-top:10px;color:#000}.prep-summary .prep-lines{margin-top:8px}
 .reminders-link{display:inline-block;margin-top:10px;padding:9px 12px;background:#193b30;color:white;border-radius:10px;text-decoration:none}.reminders-link[hidden]{display:none}.prep-lines::selection,.prep-copy-text::selection{background:#12385d;color:#fff}#quick-name,#quick select,#quick-result{font:inherit;padding:11px;border:1px solid #cecfc5;border-radius:10px;background:white;color:#193b30}
 .quick-line{display:flex;gap:8px;margin-bottom:10px}.quick-line button{background:#193b30;color:white;flex:1;padding:11px 4px}
-#quick-name{flex:1;min-width:0;resize:vertical}#quick-meal{align-self:start}#quick-result{width:100%}#quick a{display:block;padding:10px 0}
+#quick-name{flex:1;min-width:0;align-self:start}#quick-meal{align-self:start}#quick-result{width:100%}#quick a{display:block;padding:10px 0}
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .quick-actions button{min-height:44px;padding:10px 0;white-space:nowrap}
 #dish-picker button{margin:4px;overflow-wrap:anywhere}
-</style>
+#quick-name,#quick-result{resize:none;overflow-y:hidden;line-height:1.5;display:block}</style>
 <main><header><h1>今天吃什么？</h1><p>输入菜名查做法，或者按三餐挑一道。</p><form role="search"><input type="search" aria-label="输入菜名" placeholder="试试 西红柿炒鸡蛋" maxlength="60"><button>查做法</button></form></header>
 <section class="plan" id="quick">
 <h2>AI 找菜谱</h2>
-<div class="quick-line"><textarea id="quick-name" rows="3" aria-label="一个或多个菜名" placeholder="锅包肉、地三鲜、酸辣土豆丝&#10;用顿号、逗号或换行分隔"></textarea><select id="quick-meal" aria-label="保存到餐次"><option value="0">早餐</option><option value="1">午餐</option><option value="2">晚餐</option></select></div>
+<div class="quick-line"><textarea id="quick-name" rows="2" aria-label="一个或多个菜名" placeholder="锅包肉、地三鲜、酸辣土豆丝&#10;用顿号、逗号或换行分隔"></textarea><select id="quick-meal" aria-label="保存到餐次"><option value="0">早餐</option><option value="1">午餐</option><option value="2">晚餐</option></select></div>
 <div class="quick-line quick-actions">
 <button type="button" id="quick-gpt">GPT</button>
 <button type="button" id="quick-doubao">豆包</button>
 <button type="button" id="quick-paste">粘贴</button>
 <button type="button" id="quick-edit">编辑</button>
 </div>
-<textarea id="quick-result" rows="3" aria-label="粘贴菜谱" placeholder="粘贴完整回复，所有菜谱一起导入所选餐次"></textarea>
+<textarea id="quick-result" rows="2" aria-label="粘贴菜谱" placeholder="粘贴完整回复，所有菜谱一起导入所选餐次"></textarea>
 <p id="prompt-status" class="feedback" role="status"></p><details id="prompt-panel" hidden><summary>查看或复制 AI 提示词</summary><textarea id="prompt-text" rows="4" readonly aria-label="AI 提示词" style="width:100%;font:inherit"></textarea><a id="prompt-link"  rel="noopener noreferrer"></a></details></section>
 <div style="display:flex;gap:10px;margin-top:16px">
 <button id="exportData" style="background:#193b30;color:white">导出数据</button>
@@ -198,6 +198,17 @@ function recipePrompt(recipe){
 const quickName=document.querySelector('#quick-name');
 const quickMeal=document.querySelector('#quick-meal');
 const quickResult=document.querySelector('#quick-result');
+function fitQuickFields(){
+  for(const field of [quickName,quickResult]){
+    field.style.height='auto';
+    const border=field.offsetHeight-field.clientHeight;
+    field.style.height=(field.scrollHeight+border)+'px';
+  }
+}
+window.addEventListener('resize',fitQuickFields);
+window.addEventListener('pageshow',fitQuickFields);
+quickName.addEventListener('input',fitQuickFields);
+quickResult.addEventListener('input',fitQuickFields);
 const quickStatus=document.querySelector('#prompt-status');
 const draftKey='family-menu-ai-draft';
 function aiUrl(service,prompt){
@@ -222,6 +233,7 @@ function startSearch(service,name=quickName.value.trim(),index=Number(quickMeal.
   quickName.value=name;
   quickMeal.value=index;
   quickResult.value='';
+  fitQuickFields();
   try{sessionStorage.setItem(draftKey,JSON.stringify({name,index}));}catch{}
   const prompt=names.length===1?recipePrompt([null,null,names[0]]):batchPrompt(names);
   const panel=document.querySelector('#prompt-panel'), area=document.querySelector('#prompt-text');
@@ -272,6 +284,7 @@ pasteButton.onclick=async()=>{
     const text=await navigator.clipboard.readText();
     if(!text.trim())throw Error();
     quickResult.value=text;
+    fitQuickFields();
     importQuick();
   }catch{
     quickResult.focus();
@@ -354,6 +367,7 @@ function importQuick(){
     saved=next;
   }catch{quickStatus.textContent='保存失败，请检查浏览器存储权限。';return;}
   quickResult.value='';
+  fitQuickFields();
   try{sessionStorage.removeItem(draftKey);}catch{}
   selectMeal(index);
   quickStatus.textContent=meals[index]+'菜单已保存 '+names.length+' 道菜：'+names.join('、');
@@ -637,4 +651,5 @@ backupFile.onchange=async()=>{
   renderPlan();
   backupStatus.textContent='恢复完成，已导入 '+count+' 条菜谱记录和 '+mealsCount+' 个餐次。';
 };
+fitQuickFields();
 </script></html>
