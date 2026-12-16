@@ -16,7 +16,7 @@
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .quick-actions button{min-height:44px;padding:10px 0;white-space:nowrap}
 #dish-picker button{margin:4px;overflow-wrap:anywhere}
-#quick-name,#quick-result{resize:none;overflow-y:hidden;line-height:1.5;display:block}</style>
+#quick-name,#quick-result{resize:none;overflow-y:hidden;line-height:1.5;display:block}#quick-bind{width:100%;background:#193b30;color:white;margin:0 0 8px}</style>
 <main><header><h1>今天吃什么？</h1><p>输入菜名查做法，或者按三餐挑一道。</p><form role="search"><input type="search" aria-label="输入菜名" placeholder="试试 西红柿炒鸡蛋" maxlength="60"><button>查做法</button></form></header>
 <section class="plan" id="quick">
 <h2>AI 找菜谱</h2>
@@ -27,7 +27,7 @@
 <button type="button" id="quick-paste">粘贴</button>
 <button type="button" id="quick-edit">编辑</button>
 </div>
-<textarea id="quick-result" rows="2" aria-label="粘贴菜谱" placeholder="粘贴完整回复，所有菜谱一起导入所选餐次"></textarea>
+<button type="button" id="quick-bind">绑定菜谱</button><textarea id="quick-result" autocorrect="off" autocapitalize="off" spellcheck="false" rows="2" aria-label="粘贴菜谱" placeholder="粘贴完整回复，再点「绑定菜谱」"></textarea>
 <p id="prompt-status" class="feedback" role="status"></p><details id="prompt-panel" hidden><summary>查看或复制 AI 提示词</summary><textarea id="prompt-text" rows="4" readonly aria-label="AI 提示词" style="width:100%;font:inherit"></textarea><a id="prompt-link"  rel="noopener noreferrer"></a></details></section>
 <div style="display:flex;gap:10px;margin-top:16px">
 <button id="exportData" style="background:#193b30;color:white">导出数据</button>
@@ -285,11 +285,11 @@ pasteButton.onclick=async()=>{
     if(!text.trim())throw Error();
     quickResult.value=text;
     fitQuickFields();
-    importQuick();
+    previewQuick();
   }catch{
     quickResult.focus();
     quickResult.select();
-    quickStatus.textContent='请在回复框中长按并选择「粘贴」，网页会自动导入。';
+    quickStatus.textContent='请在回复框中长按并选择「粘贴」，然后点「绑定菜谱」。';
   }finally{
     pasteButton.disabled=false;
   }
@@ -317,13 +317,19 @@ document.querySelector('#quick-edit').onclick=()=>{
   })));
   picker.showModal();
 };
+function parsePastedJson(source){
+  try{return JSON.parse(source);}
+  catch{
+    return JSON.parse(source.replace(/[“”＂]/g,'"').replace(/[\u00a0\u202f]/g,' '));
+  }
+}
 function readBatch(raw,names){
   const text=raw.trim();
   const arrayStart=text.indexOf('[');
   const objectStart=text.indexOf('{');
   const isArray=arrayStart>=0&&(objectStart<0||arrayStart<objectStart);
-  const entries=isArray?JSON.parse(text.slice(arrayStart,text.lastIndexOf(']')+1)):
-    [JSON.parse(text.slice(objectStart,text.lastIndexOf('}')+1))];
+  const entries=isArray?parsePastedJson(text.slice(arrayStart,text.lastIndexOf(']')+1)):
+    [parsePastedJson(text.slice(objectStart,text.lastIndexOf('}')+1))];
   if(!Array.isArray(entries)||entries.length!==names.length)throw Error();
   const requested=new Map(names.map(name=>[normalize(name),name]));
   return entries.map(entry=>{
@@ -337,7 +343,7 @@ function readBatch(raw,names){
 }
 function importQuick(){
   const names=dishNames(quickName.value), index=Number(quickMeal.value);
-  if(!quickResult.value.trim())return;
+  if(!quickResult.value.trim()){quickResult.focus();quickStatus.textContent='请先粘贴 AI 回复，再点绑定。';return;}
   if(!names.length||names.some(name=>name.length>60)){
     quickStatus.textContent='请检查菜名，每道菜最多 60 字，再粘贴回复。';return;
   }
@@ -372,7 +378,17 @@ function importQuick(){
   selectMeal(index);
   quickStatus.textContent=meals[index]+'菜单已保存 '+names.length+' 道菜：'+names.join('、');
 }
-quickResult.addEventListener('input',importQuick);
+function previewQuick(){
+  if(!quickResult.value.trim()){quickStatus.textContent='';return;}
+  try{
+    const batch=readBatch(quickResult.value,dishNames(quickName.value));
+    quickStatus.textContent='已识别 '+batch.length+' 道菜，点「绑定菜谱」保存。';
+  }catch{
+    quickStatus.textContent='请确认已粘贴完整回复，菜名与输入一致。';
+  }
+}
+document.querySelector('#quick-bind').onclick=importQuick;
+quickResult.addEventListener('input',previewQuick);
 quickResult.addEventListener('focus',()=>quickResult.select());
 
 function validLines(value){
