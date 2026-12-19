@@ -30,10 +30,26 @@
 #market-list .bought-toggle::before{content:'';display:grid;place-items:center;width:21px;height:21px;border:2px solid #658171;border-radius:50%;color:#fff;font-size:14px;line-height:1}
 #market-list .bought-toggle[aria-pressed=true]::before{content:'✓';background:#35725a;border-color:#35725a}
 #market-list li.is-bought .selected-choice{text-decoration:line-through;text-decoration-thickness:2px;color:#526457;background:#efeee8}
+
+.data-backup h2{font-size:1.1rem;margin:0 0 9px}.data-backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.data-backup-actions button{background:#eeeade;padding:9px;min-height:43px}.data-backup #backupStatus:not(:empty){margin-top:8px}#market-copy:disabled{opacity:.55}
+#market-list{height:auto;max-height:none;overflow:visible;scrollbar-gutter:auto}
+#market .market-picks,#market .market-picks.is-editing{max-height:none;overflow:visible}
 </style>
 <main><header><h1>今天吃什么？</h1><p>输入菜名查做法，或者按三餐挑一道。</p><form role="search"><input type="search" aria-label="输入菜名" placeholder="试试 西红柿炒鸡蛋" maxlength="60"><button>查做法</button></form></header>
+<section class="plan data-backup" aria-labelledby="data-backup-title">
+<h2 id="data-backup-title">全部数据备份</h2>
+<div class="data-backup-actions">
+  <button type="button" id="exportData">导出数据</button>
+  <button type="button" id="importData">导入数据</button>
+</div>
+<input id="backupFile" type="file" accept=".json,application/json" hidden>
+<p id="backupStatus" class="feedback" role="status"></p>
+</section>
 <section class="plan" id="market" aria-labelledby="market-title">
-<div class="toolbar"><div class="market-title"><h2 id="market-title">购买清单</h2><output id="market-count" aria-label="待买数量"></output></div><button type="button" id="market-copy">复制全部</button></div>
+<div class="toolbar">
+  <div class="market-title"><h2 id="market-title">购买清单</h2><output id="market-count" aria-label="清单总数"></output></div>
+  <button type="button" id="market-copy">复制全部</button>
+</div>
 <ul id="market-list" class="fixed-list" aria-label="已选购买项"></ul>
 <p id="market-status" class="feedback list-feedback" role="status"></p>
 <textarea id="market-fallback" class="market-fallback" rows="4" readonly hidden aria-label="待复制的购买清单"></textarea>
@@ -53,11 +69,6 @@
 </div>
 <button type="button" id="quick-bind">绑定菜谱</button><textarea id="quick-result" autocorrect="off" autocapitalize="off" spellcheck="false" rows="2" aria-label="粘贴菜谱" placeholder="粘贴完整回复，再点「绑定菜谱」"></textarea>
 <p id="prompt-status" class="feedback" role="status"></p><details id="prompt-panel" hidden><summary>查看或复制 AI 提示词</summary><textarea id="prompt-text" rows="4" readonly aria-label="AI 提示词" style="width:100%;font:inherit"></textarea><a id="prompt-link"  rel="noopener noreferrer"></a></details></section>
-<div style="display:flex;gap:10px;margin-top:16px">
-<button id="exportData" style="background:#193b30;color:white">导出数据</button>
-<button id="importData" style="background:#eeeade">导入数据</button>
-<input id="backupFile" type="file" accept=".json,application/json" hidden>
-</div><p id="backupStatus" class="feedback" role="status"></p>
 <section class="plan" aria-labelledby="plan-title">
 <h2 id="plan-title">一周菜单</h2>
 <div class="week-tools"><button id="prev-week" type="button">上周</button><button id="next-week" type="button">下周</button><button id="tomorrow" type="button">明日菜单</button><span id="week-range"></span></div>
@@ -700,7 +711,6 @@ function togglePurchase(name){
   const old=readPurchases();
   const wasSelected=old.includes(name);
   changePurchases(wasSelected?old.filter(x=>x!==name):[name,...old],(wasSelected?'已取消：':'已加入：')+name,wasSelected?name:null);
-  if(!wasSelected)marketList.scrollTop=0;
 }
 function validOptions(groups){
   if(!groups||typeof groups!=='object'||Array.isArray(groups)||Object.keys(groups).length!==marketGroups.length)return false;
@@ -752,7 +762,7 @@ marketNew.onclick=()=>{
   marketDraft[marketGroup].push({original:null,name:''});
   renderMarketPicks(readPurchases());
   marketPicks.lastElementChild?.focus({preventScroll:true});
-  marketPicks.scrollTop=marketPicks.scrollHeight;
+  marketPicks.lastElementChild?.scrollIntoView({block:'nearest'});
   marketStatus.textContent='在「'+marketGroup+'」输入新名称，再点「完成」。';
 };
 marketDone.onclick=()=>{
@@ -829,7 +839,6 @@ marketCategory.onchange=()=>{
   marketGroup=marketCategory.value;
   marketFilter.value='';
   renderMarketPicks(readPurchases());
-  marketPicks.scrollTop=0;
 };
 marketCopy.onclick=async()=>{
   const list=readPurchases().map(name=>'• '+name).join('\n');
