@@ -16,8 +16,23 @@
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .quick-actions button{min-height:44px;padding:10px 0;white-space:nowrap}
 #dish-picker button{margin:4px;overflow-wrap:anywhere}
-#quick-name,#quick-result{resize:none;overflow-y:hidden;line-height:1.5;display:block}#quick-bind{width:100%;background:#193b30;color:white;margin:0 0 8px}</style>
+#quick-name,#quick-result{resize:none;overflow-y:hidden;line-height:1.5;display:block}#quick-bind{width:100%;background:#193b30;color:white;margin:0 0 8px}
+.fixed-list{height:8rem;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable;margin:8px 0;padding:0 3px;list-style:none}.fixed-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 0;min-height:36px}.fixed-list button{padding:6px 9px}.fixed-list .empty-item{color:#526457}
+.list-feedback{height:1.45em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:0}.feedback.list-feedback:empty{display:block}
+#market .toolbar{margin-bottom:4px}#market h2{margin:0}#market .market-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#market #market-filter{box-sizing:border-box;width:100%;border:1px solid #cecfc5;margin:8px 0 4px}.market-tabs,.market-picks{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0}.market-tabs button,.market-picks button{background:#eeeade;padding:8px 10px;min-height:38px}.market-picks{max-height:11rem;overflow:auto;overscroll-behavior:contain;align-content:flex-start}.market-picks button[aria-pressed=true]{background:#e0efdf;color:#193b30;box-shadow:inset 0 0 0 1px #8dad8c}.market-picks button::after{content:' ✓';visibility:hidden}.market-picks button[aria-pressed=true]::after{visibility:visible}.market-name{white-space:pre-wrap;user-select:text;-webkit-user-select:text}.market-title output{color:#526457;font-size:.9em}.market-fallback{width:100%;font:inherit}.market-fallback[hidden]{display:none}
+</style>
 <main><header><h1>今天吃什么？</h1><p>输入菜名查做法，或者按三餐挑一道。</p><form role="search"><input type="search" aria-label="输入菜名" placeholder="试试 西红柿炒鸡蛋" maxlength="60"><button>查做法</button></form></header>
+<section class="plan" id="market" aria-labelledby="market-title">
+<div class="toolbar"><div class="market-title"><h2 id="market-title">购买清单</h2><output id="market-count" aria-label="待买数量"></output></div><button type="button" id="market-copy">复制全部</button></div>
+<ul id="market-list" class="fixed-list" aria-label="已选购买项"></ul>
+<p id="market-status" class="feedback list-feedback" role="status"></p>
+<textarea id="market-fallback" class="market-fallback" rows="4" readonly hidden aria-label="待复制的购买清单"></textarea>
+<label for="market-filter">常用食材</label>
+<input id="market-filter" type="search" placeholder="搜索食材，比如土豆" autocomplete="off">
+<div class="market-tabs" id="market-tabs" aria-label="食材分类"></div>
+<div class="market-picks" id="market-picks" aria-label="点食材加入购买清单"></div>
+</section>
 <section class="plan" id="quick">
 <h2>AI 找菜谱</h2>
 <div class="quick-line"><textarea id="quick-name" rows="2" aria-label="一个或多个菜名" placeholder="锅包肉、地三鲜、酸辣土豆丝&#10;用顿号、逗号或换行分隔"></textarea><select id="quick-meal" aria-label="保存到餐次"><option value="0">早餐</option><option value="1">午餐</option><option value="2">晚餐</option></select></div>
@@ -40,8 +55,8 @@
 <div class="week-days" id="week-days" aria-label="选星期"></div>
 <div class="plan-meals" id="plan-meals" aria-label="选餐次"></div>
 <p id="pick-help" class="meta"></p>
-<ul id="plan-items" class="plan-items"></ul>
-<p id="plan-status" class="feedback" role="status"></p>
+<ul id="plan-items" class="plan-items fixed-list" aria-label="已选菜名"></ul>
+<p id="plan-status" class="feedback list-feedback" role="status"></p>
 </section>
 <nav aria-label="按餐次选菜"></nav><section aria-live="polite"><div class="toolbar"><h2 id="heading"></h2><button id="add" type="button">＋ 添加菜谱</button></div><div class="grid" id="dishes"></div></section>
 <section class="plan" aria-labelledby="prep-title"><h2 id="prep-title">备菜区</h2>
@@ -95,6 +110,14 @@ const recipes=[
 recipes.push([0,'馒头','白馒头',75,'中筋面粉250克|温水约125毫升|酵母2.5克','面粉、酵母和温水揉成面团，盖好发至约两倍大。|揉面排气，分成小块整形，醒发约15分钟。|水开后蒸约15分钟，关火焖3分钟。']);
 const nav=document.querySelector('nav'), form=document.querySelector('form[role=search]'), input=form.querySelector('input'), dishes=document.querySelector('#dishes'), heading=document.querySelector('#heading'), dialog=document.querySelector('#recipe');
 const storageKey='family-menu-recipes-v1';
+const commonIngredients={"冷藏常用":["大白菜","菜花","青笋","青笋叶","角瓜","小白菜","水豆腐","豆芽","生菜","茼蒿","苦瓜","麻椒","青椒","紫圆葱","油麦菜","油菜","白萝卜","菠菜","水果萝卜","豆角","豆腐冻","干豆腐","红肠","胡萝卜","黄瓜","鹅蛋","鸡蛋","腊肠","辣椒","面条","南瓜","茄子","山药","蒜苔","土豆","西红柿","香菜","香菇","大虾","玉米","圆白菜","蚕蛹","地瓜","馒头","木耳","粉丝"],"葱姜调味菜":["大葱","姜","大蒜","青蒜","榨菜"],"冷冻与肉类":["手抓饼","汤面","大骨头","油知了","牛排","鸡腿","排骨","鱼","肉馅","烤肠","丸子","猪肉","雪糕","鸡胸肉","小鸡","牛肉","羊肉"],"调味料":["油","酱油","醋","盐","十三香","冰糖","蚝油","鸡精","花椒","八角","白胡椒粉","淀粉","香油","麻油","白糖"],"水果":["苹果","鸭梨","橘子","香瓜","香蕉","火龙果","柚子"],"副食与饮品":["酸奶","罐头","蛋白粉","牛奶","核桃仁","可乐","啤酒","方便面","火腿肠"]};
+const commonDishes=[["小米粥","水煮蛋","清炒胡萝卜丝","燕麦牛奶","水煮玉米","蒸南瓜","鸡蛋蔬菜饼","豆浆","蔬菜瘦肉粥","蒸蛋羹","牛奶燕麦片","苹果","坚果","玉米粥","茶叶蛋","凉拌菠菜","鸡蛋面","清炒豆芽","鸡蛋羹","豆腐脑","燕麦粥","山药胡萝卜小米粥","南瓜粥","蔬菜粥","青菜瘦肉粥","胡萝卜玉米粥","地瓜粥","八宝粥","黑米粥","杂粮粥","红枣粥","馒头","肉包子","素包子","蒸饺","蔬菜饼","鸡蛋饼","面包","全麦面包","发糕","手擀面","馄饨","饺子","面片","疙瘩汤","凉拌木耳","凉拌干豆腐","凉拌胡萝卜"],["清蒸鲈鱼","炒西兰花","米饭","番茄炖牛肉","清炒油麦菜","红薯饭","香煎鸡胸肉","炒芦笋","红烧带鱼","炒青菜","紫米饭","虾仁炒西葫芦","清炒豆角","清蒸排骨","炒生菜","糙米饭","香煎三文鱼","鸡胸肉蒸蛋","鸽子汤","香菇油菜","蒜蓉西蓝花","清炒豆芽","白菜木耳","土豆丝","鸡肉炒彩椒","肉沫豆腐","西红柿炒鸡蛋","黄瓜炒鸡蛋","西葫芦炒鸡蛋","肉末茄子","西红柿炒菜花","肉炒菜花","蚝油生菜","炒莴笋","西红柿炖牛肉","排骨豆角","五花肉豆角","茄子炖土豆","茄子炖豆角","白菜炖豆腐","鸡肉炖土豆","鸡肉炖蘑菇","萝卜粉丝汤","西红柿紫菜鸡蛋汤","菠菜粉丝汤","排骨玉米汤","鲫鱼汤","牛肉萝卜汤","小白菜豆腐汤"],["虾仁冬瓜汤","凉拌黄瓜","玉米窝头","山药排骨汤","素炒豆芽","馒头","海带豆腐汤","清炒白菜","玉米发糕","菌菇鸡汤","凉拌土豆丝","花卷","萝卜羊肉汤","炒豆苗","红薯","豆腐鲫鱼汤","清炒胡萝卜","青菜豆腐汤","虾仁蒸水蛋","瘦肉蔬菜粥","水煮大虾"]];
+const recipeNameKey=(index,name)=>index+':'+name.trim().replace(/\s+/g,'');
+const builtInNames=new Set(recipes.flatMap(row=>[row[1],...row[2].split('|')].map(name=>recipeNameKey(row[0],name))));
+commonDishes.forEach((rows,index)=>rows.forEach(name=>{
+  const key=recipeNameKey(index,name);
+  if(!builtInNames.has(key)){recipes.push([index,name,'',0,'','']);builtInNames.add(key);}
+}));
 let saved={};
 try { saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; } catch {}
 const defaults=recipes.map((recipe,index)=>['builtin-'+index,...recipe]);
@@ -125,7 +148,12 @@ function render(){
   tabs.forEach((tab,index)=>tab.setAttribute('aria-pressed',String(!query&&meal===index)));
   heading.textContent=query?'搜索结果':meals[meal]+'菜单';
   dishes.replaceChildren();
-  const matches=catalog().filter(recipe=>query?names(recipe).some(name=>normalize(name).includes(query)):recipe[1]===meal);
+  const records=catalog();
+  const customNames=new Set(records.filter(row=>row[0].startsWith('custom-')).map(row=>recipeNameKey(row[1],row[2])));
+  const matches=records.filter(recipe=>{
+    if(!recipe[4]&&!recipe[5]&&!recipe[6]&&recipe[0].startsWith('builtin-')&&customNames.has(recipeNameKey(recipe[1],recipe[2])))return false;
+    return query?names(recipe).some(name=>normalize(name).includes(query)):recipe[1]===meal;
+  });
   matches.forEach(recipe=>{
     const button=document.createElement('button'), icon=document.createElement('span'), label=document.createElement('span'), time=document.createElement('small');
     button.className='dish';icon.className='icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[recipe[1]];
@@ -358,10 +386,11 @@ function importQuick(){
     const current=[...defaults.map(row=>next[row[0]]||row),...Object.values(next).filter(row=>row[0].startsWith('custom-'))];
     const updates=[];
     for(const dish of batch){
-      const existing=current.find(row=>row[1]===index&&normalize(row[2])===normalize(dish.name));
+      const matching=current.filter(row=>row[1]===index&&normalize(row[2])===normalize(dish.name));
+      const existing=matching.find(row=>row[0].startsWith('custom-'))||matching[0];
       if(existing){
         if(existing[4]===dish.minutes&&existing[5]===dish.ingredients&&existing[6]===dish.steps)continue;
-        updates.push(dish.name);
+        if(existing[4]||existing[5]||existing[6])updates.push(dish.name);
       }
       const id=existing?.[0]||'custom-'+crypto.randomUUID();
       next[id]=[id,index,dish.name,existing?.[3]||'',dish.minutes,dish.ingredients,dish.steps];
@@ -485,10 +514,11 @@ function addToPlan(recipe){
   const ids=readPlan()[key]||[];
   if(ids.includes(recipe[0])){
     planStatus.textContent=recipe[2]+'已经在'+short(selectedDate)+meals[index]+'里。';
-  }else if(saveSlot(key,[...ids,recipe[0]])){
+  }else if(saveSlot(key,[recipe[0],...ids])){
     planStatus.textContent='已加入'+short(selectedDate)+meals[index]+'：'+recipe[2];
   }
   renderPlan();
+  document.querySelector('#plan-items').scrollTop=0;
 }
 function plannedDates(date){
   return Array.from({length:7},(_,index)=>shift(monday(date),index));
@@ -587,6 +617,11 @@ function renderPlan(){
     remove.setAttribute('aria-label','移除'+recipe[2]);item.append(details,remove);
     return [item];
   });
+  if(!items.length){
+    const empty=document.createElement('li');
+    empty.className='empty-item';empty.textContent='还没选菜。';
+    items.push(empty);
+  }
   document.querySelector('#plan-items').replaceChildren(...items);
   const nextDay=tomorrow(), thisWeek=plannedDates(new Date());
   renderPrep('daily',short(nextDay),[nextDay],byId);
@@ -601,11 +636,97 @@ window.addEventListener('storage',event=>{
 render();
 renderPlan();
 
+// Keep manual purchases separate from the menu's calculated prep lists.
+const marketKey='family-menu-shopping-v1';
+const marketList=document.querySelector('#market-list');
+const marketFilter=document.querySelector('#market-filter');
+const marketTabs=document.querySelector('#market-tabs');
+const marketPicks=document.querySelector('#market-picks');
+const marketStatus=document.querySelector('#market-status');
+const marketCopy=document.querySelector('#market-copy');
+const marketFallback=document.querySelector('#market-fallback');
+const marketGroups=Object.keys(commonIngredients);
+let marketGroup=marketGroups[0];
+function validPurchases(rows){
+  return Array.isArray(rows)&&rows.length<=1000&&rows.every(x=>typeof x==='string'&&x.trim()&&x.length<=80&&!/[\r\n]/.test(x))&&new Set(rows).size===rows.length;
+}
+function readPurchases(){
+  try{const rows=JSON.parse(localStorage.getItem(marketKey)||'[]');return validPurchases(rows)?rows:[];}
+  catch{return [];}
+}
+function changePurchases(rows,message){
+  try{localStorage.setItem(marketKey,JSON.stringify(rows));}
+  catch{marketStatus.textContent='保存失败，请检查浏览器存储权限。';return;}
+  marketFallback.hidden=true;
+  marketStatus.textContent=message;
+  renderPurchases();
+}
+function addPurchase(name){
+  const old=readPurchases();
+  if(old.includes(name)){marketStatus.textContent=name+'已在购买清单里。';return;}
+  changePurchases([name,...old],'已加入：'+name);
+  marketList.scrollTop=0;
+}
+function renderMarketPicks(rows){
+  const query=normalize(marketFilter.value);
+  const choices=query?marketGroups.flatMap(group=>commonIngredients[group]).filter(name=>normalize(name).includes(query)):commonIngredients[marketGroup];
+  marketTabs.replaceChildren(...marketGroups.map(group=>{
+    const btn=buttonWithLabel(group,()=>{
+      marketGroup=group;
+      marketFilter.value='';
+      renderMarketPicks(readPurchases());
+    });
+    btn.setAttribute('aria-pressed',String(!query&&group===marketGroup));
+    return btn;
+  }));
+  marketPicks.replaceChildren(...choices.map(name=>{
+    const btn=buttonWithLabel(name,()=>addPurchase(name));
+    btn.setAttribute('aria-pressed',String(rows.includes(name)));
+    return btn;
+  }));
+  if(!choices.length)marketPicks.textContent='没有找到这个食材。';
+}
+function renderPurchases(){
+  const rows=readPurchases();
+  document.querySelector('#market-count').textContent=rows.length+' 项';
+  marketCopy.disabled=!rows.length;
+  const entries=rows.map(name=>{
+    const li=document.createElement('li'), label=document.createElement('span');
+    label.className='market-name';label.textContent='• '+name;
+    const remove=buttonWithLabel('移除',()=>changePurchases(readPurchases().filter(x=>x!==name),'已移除：'+name));
+    remove.className='remove';remove.setAttribute('aria-label','从购买清单移除'+name);
+    li.append(label,remove);return li;
+  });
+  if(!entries.length){
+    const empty=document.createElement('li');empty.className='empty-item';empty.textContent='点下方食材加入购买清单。';entries.push(empty);
+  }
+  marketList.replaceChildren(...entries);
+  // Keep the tapped ingredient button and keyboard focus in place when selecting.
+  if(marketPicks.querySelector('button')){
+    marketPicks.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(rows.includes(btn.textContent))));
+  }else renderMarketPicks(rows);
+}
+marketFilter.addEventListener('input',()=>renderMarketPicks(readPurchases()));
+marketCopy.onclick=async()=>{
+  const list=readPurchases().map(name=>'• '+name).join('\n');
+  if(!list)return;
+  try{
+    await navigator.clipboard.writeText(list);
+    marketFallback.hidden=true;marketStatus.textContent='已复制整份购买清单。';
+  }catch{
+    marketFallback.hidden=false;marketFallback.value=list;
+    marketFallback.focus();marketFallback.select();
+    marketStatus.textContent='请长按已选文字，再点「拷贝」。';
+  }
+};
+window.addEventListener('storage',event=>{if(event.key===marketKey||event.key===null)renderPurchases();});
+renderPurchases();
+
 const backupStatus=document.querySelector('#backupStatus');
 const backupFile=document.querySelector('#backupFile');
 function validateBackup(data){
   const dictionary=value=>value && typeof value==='object' && !Array.isArray(value);
-  if(data?.format!=='family-menu-v1'||!dictionary(data.recipes)||!dictionary(data.plan))throw Error();
+  if(data?.format!=='family-menu-v1'||!dictionary(data.recipes)||!dictionary(data.plan)||('shopping' in data&&!validPurchases(data.shopping)))throw Error();
   const known=new Set(defaults.map(row=>row[0]));
   for(const [id,row] of Object.entries(data.recipes)){
     if(!known.has(id)&&!/^custom-[a-zA-Z0-9-]+$/.test(id))throw Error();
@@ -623,7 +744,7 @@ function validateBackup(data){
 document.querySelector('#exportData').onclick=()=>{
   try{
     const data={format:'family-menu-v1',recipes:JSON.parse(localStorage.getItem(storageKey)||'{}'),
-      plan:JSON.parse(localStorage.getItem(planKey)||'{}')};
+      plan:JSON.parse(localStorage.getItem(planKey)||'{}'),shopping:readPurchases()};
     validateBackup(data);
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -632,7 +753,7 @@ document.querySelector('#exportData').onclick=()=>{
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-    backupStatus.textContent='已发起下载，备份包含自定义菜谱、菜谱修改和所有日期的菜单。';
+    backupStatus.textContent='已发起下载，备份包含自定义菜谱、所有日期的菜单和购买清单。';
   }catch{backupStatus.textContent='导出失败，请检查浏览器存储权限和数据。';}
 };
 document.querySelector('#importData').onclick=()=>backupFile.click();
@@ -647,15 +768,23 @@ backupFile.onchange=async()=>{
   }catch{backupStatus.textContent='无法读取，请选择本网页导出的有效 JSON 备份。';return;}
   const count=Object.keys(data.recipes).length;
   const mealsCount=Object.keys(data.plan).length;
-  if(!confirm('备份含 '+count+' 条新增或修改的菜谱、'+mealsCount+' 个餐次。恢复会覆盖本机的菜谱修改和所有日期的菜单。确定恢复？'))return;
+  if(!confirm('备份含 '+count+' 条新增或修改的菜谱、'+mealsCount+' 个餐次。恢复会覆盖本机的菜谱修改和所有日期的菜单。'+('shopping' in data?'本次也会替换购买清单。':'')+'确定恢复？'))return;
   try{
-    const previous=localStorage.getItem(storageKey);
-    localStorage.setItem(storageKey,JSON.stringify(data.recipes));
+    const entries=[[storageKey,data.recipes],[planKey,data.plan]];
+    if('shopping' in data)entries.push([marketKey,data.shopping]);
+    const previous=entries.map(([key])=>localStorage.getItem(key));
+    let written=0;
     try{
-      localStorage.setItem(planKey,JSON.stringify(data.plan));
+      for(const [key,value] of entries){
+        localStorage.setItem(key,JSON.stringify(value));
+        written++;
+      }
     }catch(error){
-      if(previous===null)localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey,previous);
+      for(let i=written-1;i>=0;i--){
+        const [key]=entries[i];
+        if(previous[i]===null)localStorage.removeItem(key);
+        else localStorage.setItem(key,previous[i]);
+      }
       throw error;
     }
   }catch{backupStatus.textContent='恢复失败，请检查本机存储空间及权限。';return;}
@@ -665,6 +794,8 @@ backupFile.onchange=async()=>{
   planStatus.textContent='';
   render();
   renderPlan();
+  marketFallback.hidden=true;
+  renderPurchases();
   backupStatus.textContent='恢复完成，已导入 '+count+' 条菜谱记录和 '+mealsCount+' 个餐次。';
 };
 fitQuickFields();
